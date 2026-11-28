@@ -63,7 +63,10 @@ public class ServiceResource
     @GET
     @Produces(MediaType.APPLICATION_JSON)
     @PermitAll
-    @Operation(operationId = "getServiceList", summary = "Gets a list of available artifact services.")
+    @Operation(operationId = "getServiceList", summary = "Gets a list of the globally available artifact services.",
+            description = "Lists only the services that do not need an artifact repository. Repository-dependent services "
+                    + "(FitLayout.TextChunks and FitLayout.Tag.Entities using the taggers configured in the repository, "
+                    + "FitLayout.Tag.Examples using the page metadata) are listed and invocable only via /r/{repoId}/service.")
     @APIResponse(responseCode = "200", description = "List of service descriptions",
             content = @Content(schema = @Schema(type = SchemaType.ARRAY, implementation = ArtifactServiceDescr.class)))    
     public Response getServiceList()

@@ -70,7 +70,10 @@ public class RepositoryServiceResource
     @GET
     @Produces(MediaType.APPLICATION_JSON)
     @PermitAll
-    @Operation(operationId = "repositoryGetServiceList", summary = "Gets a list of available artifact services for the repository.")
+    @Operation(operationId = "repositoryGetServiceList", summary = "Gets a list of available artifact services for the repository.",
+            description = "In addition to the global services (see /service), this includes the repository-dependent services: "
+                    + "FitLayout.TextChunks and FitLayout.Tag.Entities (taggers configured in the repository) and "
+                    + "FitLayout.Tag.Examples (page metadata).")
     @APIResponse(responseCode = "200", description = "List of service descriptions",
             content = @Content(schema = @Schema(type = SchemaType.ARRAY, implementation = ArtifactServiceDescr.class)))    
     @APIResponse(responseCode = "404", description = "Repository with the given ID not found",
