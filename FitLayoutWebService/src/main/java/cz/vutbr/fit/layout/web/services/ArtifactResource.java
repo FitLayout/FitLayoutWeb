@@ -587,7 +587,95 @@ public class ArtifactResource
     {
         return serializeArtifactInfo(iriValue, null, accept);
     }
-    
+
+    //===========================================================================================
+    // Variants of the above endpoints taking the IRI as a query parameter. These allow passing
+    // full IRIs that contain slashes: an encoded slash (%2F) is rejected in the URL path.
+
+    @GET
+    @Path("/item")
+    @Produces({Serialization.JSONLD, Serialization.TURTLE, Serialization.RDFXML,
+        Serialization.NTRIPLES, Serialization.NQUADS,
+        MediaType.TEXT_XML, MediaType.TEXT_HTML, "image/png"})
+    @PermitAll
+    @Operation(operationId = "getArtifactByQuery", summary = "Gets a complete artifact including its contents identified by its IRI",
+            description = "Same as getArtifact, the artifact IRI is passed as a query parameter.")
+    @APIResponse(responseCode = "200", description = "The complete artifact serialized in the requested format")
+    @APIResponse(responseCode = "400", description = "Invalid or missing IRI",
+            content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(ref = "ResultErrorMessage")))
+    @APIResponse(responseCode = "404", description = "Repository or artifact with the given ID not found",
+            content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(ref = "ResultErrorMessage")))
+    public Response getArtifactByQuery(@HeaderParam("Accept") String accept, @QueryParam("iri") String iriValue)
+    {
+        if (iriValue == null || iriValue.isBlank())
+            return missingIri();
+        return getArtifact(accept, iriValue);
+    }
+
+    @DELETE
+    @Path("/item")
+    @Produces(MediaType.APPLICATION_JSON)
+    @PermitAll
+    @Operation(operationId = "deleteArtifactByQuery", summary = "Deletes an artifact identified by its IRI",
+            description = "Same as deleteArtifact, the artifact IRI is passed as a query parameter.")
+    @APIResponse(responseCode = "200", description = "Artifact deleted",
+            content = @Content(schema = @Schema(ref = "ResultValue")))
+    @APIResponse(responseCode = "400", description = "Invalid or missing IRI",
+            content = @Content(schema = @Schema(ref = "ResultErrorMessage")))
+    @APIResponse(responseCode = "404", description = "Repository or artifact with the given ID not found",
+            content = @Content(schema = @Schema(ref = "ResultErrorMessage")))
+    public Response removeArtifactByQuery(@QueryParam("iri") String iriValue)
+    {
+        if (iriValue == null || iriValue.isBlank())
+            return missingIri();
+        return removeArtifact(iriValue);
+    }
+
+    @GET
+    @Path("/refresh")
+    @Produces(MediaType.APPLICATION_JSON)
+    @PermitAll
+    @Operation(operationId = "refreshArtifactByQuery", summary = "Recomputes the computed artifact properties",
+            description = "Same as refreshArtifact, the artifact IRI is passed as a query parameter.")
+    @APIResponse(responseCode = "200", description = "Artifact recomputed",
+            content = @Content(schema = @Schema(ref = "ResultValue")))
+    @APIResponse(responseCode = "400", description = "Invalid or missing IRI",
+            content = @Content(schema = @Schema(ref = "ResultErrorMessage")))
+    @APIResponse(responseCode = "404", description = "Repository or artifact with the given ID not found",
+            content = @Content(schema = @Schema(ref = "ResultErrorMessage")))
+    public Response refreshArtifactByQuery(@QueryParam("iri") String iriValue)
+    {
+        if (iriValue == null || iriValue.isBlank())
+            return missingIri();
+        return refreshArtifact(iriValue);
+    }
+
+    @GET
+    @Path("/info")
+    @Produces({Serialization.JSONLD, Serialization.TURTLE, Serialization.RDFXML, Serialization.NTRIPLES, Serialization.NQUADS})
+    @PermitAll
+    @Operation(operationId = "getArtifactInfoByQuery", summary = "Retrieves information about an artifact identified by its IRI (artifact content not included).",
+            description = "Same as getArtifactInfo, the artifact IRI is passed as a query parameter.")
+    @APIResponse(responseCode = "200", description = "The artifact RDF description serialized in the requested format")
+    @APIResponse(responseCode = "400", description = "Invalid or missing IRI",
+            content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(ref = "ResultErrorMessage")))
+    @APIResponse(responseCode = "404", description = "Repository with the given ID not found",
+            content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(ref = "ResultErrorMessage")))
+    public Response getArtifactInfoByQuery(@HeaderParam("Accept") String accept, @QueryParam("iri") String iriValue)
+    {
+        if (iriValue == null || iriValue.isBlank())
+            return missingIri();
+        return getArtifactInfo(accept, iriValue);
+    }
+
+    private static Response missingIri()
+    {
+        return Response.status(Status.BAD_REQUEST)
+                .type(MediaType.APPLICATION_JSON)
+                .entity(new ResultErrorMessage("Missing 'iri' query parameter"))
+                .build();
+    }
+
     //@GET
     //@Path("/nextId")
     /*public Response nextArtifactId()

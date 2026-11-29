@@ -503,7 +503,121 @@ public class RepositoryResource
                     .build();
         }
     }
-    
+
+    //===========================================================================================
+    // Variants of the above endpoints taking the IRIs as query parameters. These allow passing
+    // full IRIs that contain slashes: an encoded slash (%2F) is rejected in the URL path.
+
+    @GET
+    @Path("/subject")
+    @Produces(MediaType.APPLICATION_JSON)
+    @PermitAll
+    @Operation(operationId = "querySubjectByQuery", summary = "Gets all triples for the given subject IRI",
+            description = "Same as querySubject, the subject IRI is passed as a query parameter.")
+    @APIResponse(responseCode = "200", description = "Select query result assigning (p)redicate and (v)alue",
+        content = @Content(schema = @Schema(ref = "SelectQueryResult")))
+    @APIResponse(responseCode = "400", description = "Invalid or missing IRI",
+            content = @Content(schema = @Schema(ref = "ResultErrorMessage")))
+    @APIResponse(responseCode = "404", description = "Repository with the given ID not found",
+            content = @Content(schema = @Schema(ref = "ResultErrorMessage")))
+    public Response querySubjectByQuery(@QueryParam("iri") String iriValue, @DefaultValue("2048") @QueryParam("limit") int limit)
+    {
+        if (isMissing(iriValue))
+            return missingParam("iri");
+        return querySubject(iriValue, limit);
+    }
+
+    @GET
+    @Path("/object")
+    @Produces(MediaType.APPLICATION_JSON)
+    @PermitAll
+    @Operation(operationId = "queryObjectByQuery", summary = "Gets all triples for the given object IRI",
+            description = "Same as queryObject, the object IRI is passed as a query parameter.")
+    @APIResponse(responseCode = "200", description = "Select query result assigning (v)alue and (p)redicate",
+        content = @Content(schema = @Schema(ref = "SelectQueryResult")))
+    @APIResponse(responseCode = "400", description = "Invalid or missing IRI",
+            content = @Content(schema = @Schema(ref = "ResultErrorMessage")))
+    @APIResponse(responseCode = "404", description = "Repository with the given ID not found",
+            content = @Content(schema = @Schema(ref = "ResultErrorMessage")))
+    public Response queryObjectByQuery(@QueryParam("iri") String iriValue, @DefaultValue("2048") @QueryParam("limit") int limit)
+    {
+        if (isMissing(iriValue))
+            return missingParam("iri");
+        return queryObject(iriValue, limit);
+    }
+
+    @GET
+    @Path("/value")
+    @Produces(MediaType.APPLICATION_JSON)
+    @PermitAll
+    @Operation(operationId = "getSubjectValueByQuery", summary = "Gets the property value for the given subject and property IRIs",
+            description = "Same as getSubjectValue, the subject and property IRIs are passed as query parameters.")
+    @APIResponse(responseCode = "200", description = "Select query result assigning (p)redicate and (v)alue",
+        content = @Content(schema = @Schema(ref = "ResultBinding")))
+    @APIResponse(responseCode = "400", description = "Invalid or missing IRI",
+            content = @Content(schema = @Schema(ref = "ResultErrorMessage")))
+    @APIResponse(responseCode = "404", description = "Repository with the given ID not found",
+            content = @Content(schema = @Schema(ref = "ResultErrorMessage")))
+    public Response getSubjectValueByQuery(@QueryParam("subject") String subjIriValue, @QueryParam("property") String propertyIriValue)
+    {
+        if (isMissing(subjIriValue))
+            return missingParam("subject");
+        if (isMissing(propertyIriValue))
+            return missingParam("property");
+        return getSubjectValue(subjIriValue, propertyIriValue);
+    }
+
+    @GET
+    @Path("/type")
+    @Produces(MediaType.APPLICATION_JSON)
+    @PermitAll
+    @Operation(operationId = "getSubjectTypeByQuery", summary = "Gets the assigned rdf:type IRI for the given subject IRI",
+            description = "Same as getSubjectType, the subject IRI is passed as a query parameter.")
+    @APIResponse(responseCode = "200", description = "Type IRI or 'unknown'",
+        content = @Content(schema = @Schema(ref = "ResultValue")))
+    @APIResponse(responseCode = "400", description = "Invalid or missing IRI",
+            content = @Content(schema = @Schema(ref = "ResultErrorMessage")))
+    @APIResponse(responseCode = "404", description = "Repository with the given ID not found",
+            content = @Content(schema = @Schema(ref = "ResultErrorMessage")))
+    public Response getSubjectTypeByQuery(@QueryParam("iri") String iriValue)
+    {
+        if (isMissing(iriValue))
+            return missingParam("iri");
+        return getSubjectType(iriValue);
+    }
+
+    @GET
+    @Path("/describe")
+    @Produces(MediaType.APPLICATION_JSON)
+    @PermitAll
+    @Operation(operationId = "describeSubjectByQuery", summary = "Gets the RDF description for the given subject IRI",
+            description = "Same as describeSubject, the subject IRI is passed as a query parameter.")
+    @APIResponse(responseCode = "200", description = "Subject description",
+        content = @Content(schema = @Schema(ref = "SubjectDescriptionResult")))
+    @APIResponse(responseCode = "400", description = "Invalid or missing IRI",
+            content = @Content(schema = @Schema(ref = "ResultErrorMessage")))
+    @APIResponse(responseCode = "404", description = "Repository with the given ID not found",
+            content = @Content(schema = @Schema(ref = "ResultErrorMessage")))
+    public Response describeSubjectByQuery(@QueryParam("iri") String iriValue, @DefaultValue("2048") @QueryParam("limit") int limit)
+    {
+        if (isMissing(iriValue))
+            return missingParam("iri");
+        return describeSubject(iriValue, limit);
+    }
+
+    private static boolean isMissing(String value)
+    {
+        return value == null || value.isBlank();
+    }
+
+    private static Response missingParam(String name)
+    {
+        return Response.status(Status.BAD_REQUEST)
+                .type(MediaType.APPLICATION_JSON)
+                .entity(new ResultErrorMessage("Missing '" + name + "' query parameter"))
+                .build();
+    }
+
     @POST
     @Path("/add")
     @Consumes(MediaType.APPLICATION_JSON)
