@@ -10,10 +10,23 @@
     </featureManager>
 
     <variable name="http.port" defaultValue="8088"/>
+    <!-- Use -Dhttp.host=* to listen on all interfaces (e.g. in a container) -->
+    <variable name="http.host" defaultValue="localhost"/>
 
     <httpEndpoint id="defaultHttpEndpoint"
-                  httpPort="${http.port}"/>
-                  
+                  host="${http.host}"
+                  httpPort="${http.port}"
+                  httpsPort="-1"/>
+
+    <!-- The mpJwt feature does not activate without a working SSL configuration:
+         if the default keystore is missing, JWT tokens are silently ignored and all
+         requests are treated as anonymous. The keystore only holds a generated
+         self-signed certificate (HTTPS is disabled above). trustDefaultCerts allows
+         fetching the JWT verification keys (JWKS) from HTTPS URLs signed by public CAs. -->
+    <variable name="keystore.password" defaultValue="fitlayout-keystore"/>
+    <keyStore id="defaultKeyStore" password="${keystore.password}"/>
+    <ssl id="defaultSSLConfig" keyStoreRef="defaultKeyStore" trustDefaultCerts="true"/>
+
     <applicationManager autoExpand="true"/>
 
     <webApplication location="fitlayout-web.war" contextRoot="/" />
