@@ -31,10 +31,12 @@ import org.eclipse.rdf4j.model.Model;
 
 import cz.vutbr.fit.layout.api.ArtifactService;
 import cz.vutbr.fit.layout.api.ParametrizedOperation;
+import cz.vutbr.fit.layout.api.ServiceException;
 import cz.vutbr.fit.layout.api.ServiceManager;
 import cz.vutbr.fit.layout.model.Artifact;
+import cz.vutbr.fit.layout.model.Page;
 import cz.vutbr.fit.layout.rdf.BoxModelBuilder;
-import cz.vutbr.fit.layout.rdf.RDFArtifactRepository;
+import cz.vutbr.fit.layout.rdf.DefaultIRIFactory;
 import cz.vutbr.fit.layout.rdf.Serialization;
 import cz.vutbr.fit.layout.web.FLConfig;
 import cz.vutbr.fit.layout.web.data.ArtifactServiceDescr;
@@ -136,26 +138,57 @@ public class ServiceResource
         
         if (op != null)
         {
-            ServiceManager.setServiceParams(op, params.getParams());
-            Artifact page = ((ArtifactService) op).process(null);
-            
-            if (page != null)
+            final ArtifactService service = (ArtifactService) op;
+            // without a repository, there is no input artifact available: only the services
+            // that create a new page (renderers) may be invoked here
+            if (service.getConsumes() != null)
             {
-                BoxModelBuilder builder = new BoxModelBuilder(((RDFArtifactRepository) sm.getArtifactRepository()).getIriFactory());
-                Model graph = builder.createGraph(page);
-                
-                StreamingOutput stream = new StreamingOutput() {
-                    @Override
-                    public void write(OutputStream os) throws IOException, WebApplicationException {
-                        Serialization.modelToStream(graph, os, mimeType);
-                    }
-                };
-                
-                return Response.ok(stream).build();
+                return Response.status(Status.BAD_REQUEST)
+                        .type(MediaType.APPLICATION_JSON)
+                        .entity(new ResultErrorMessage("The service requires an input artifact; use /r/{repoId}/service instead"))
+                        .build();
             }
-            else
-            {
-                return Response.ok().build(); // no artifact produced
+
+            try {
+                ServiceManager.setServiceParams(op, params.getParams());
+                Artifact page = service.process(null);
+
+                if (page instanceof Page)
+                {
+                    // no RDF repository is used here, create the IRIs using a default factory
+                    BoxModelBuilder builder = new BoxModelBuilder(new DefaultIRIFactory());
+                    Model graph = builder.createGraph(page);
+
+                    StreamingOutput stream = new StreamingOutput() {
+                        @Override
+                        public void write(OutputStream os) throws IOException, WebApplicationException {
+                            Serialization.modelToStream(graph, os, mimeType);
+                        }
+                    };
+
+                    return Response.ok(stream).build();
+                }
+                else if (page == null)
+                {
+                    return Response.ok().build(); // no artifact produced
+                }
+                else
+                {
+                    return Response.status(Status.BAD_REQUEST)
+                            .type(MediaType.APPLICATION_JSON)
+                            .entity(new ResultErrorMessage("The service does not produce a page; use /r/{repoId}/service instead"))
+                            .build();
+                }
+            } catch (IllegalArgumentException e) {
+                return Response.status(Status.BAD_REQUEST)
+                        .type(MediaType.APPLICATION_JSON)
+                        .entity(new ResultErrorMessage(e.getMessage()))
+                        .build();
+            } catch (ServiceException e) {
+                return Response.serverError()
+                        .type(MediaType.APPLICATION_JSON)
+                        .entity(new ResultErrorMessage(e.getMessage()))
+                        .build();
             }
         }
         else
