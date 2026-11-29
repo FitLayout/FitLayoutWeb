@@ -26,6 +26,7 @@
     <variable name="keystore.password" defaultValue="fitlayout-keystore"/>
     <keyStore id="defaultKeyStore" password="${keystore.password}"/>
     <ssl id="defaultSSLConfig" keyStoreRef="defaultKeyStore" trustDefaultCerts="true"/>
+    <ltpa keysPassword="${keystore.password}"/>
 
     <applicationManager autoExpand="true"/>
 
