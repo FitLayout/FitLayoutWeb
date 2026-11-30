@@ -50,6 +50,15 @@ public class MailerService
     @ConfigProperty(name = "fitlayout.smtp.password")
     Optional<String> smtpPassword;
     
+    /**
+     * Connection security: {@code none}, {@code ssl} (implicit TLS, typically port 465)
+     * or {@code starttls} (upgrade a plain connection, typically port 587).
+     * When not set, SSL is used when authentication is configured, none otherwise.
+     */
+    @Inject
+    @ConfigProperty(name = "fitlayout.smtp.security")
+    Optional<String> smtpSecurity;
+
     @Inject
     @ConfigProperty(name = "fitlayout.mail.sender")
     String fromEmail;
@@ -98,21 +107,37 @@ public class MailerService
         Transport.send(msg);
     }
     
-    private Session createSession()
+    private Session createSession() throws MessagingException
     {
         Authenticator authenticator = null;
         Properties properties = new Properties();
-        properties.put("mail.smtp.host", smtpHost);
-        properties.put("mail.smtp.port", Integer.valueOf(smtpPort));
-        if (!smtpUsername.isPresent() || !smtpPassword.isPresent())
+        properties.setProperty("mail.smtp.host", smtpHost);
+        properties.setProperty("mail.smtp.port", smtpPort.trim());
+
+        final boolean useAuth = smtpUsername.isPresent() && smtpPassword.isPresent();
+        // legacy default: SSL whenever authentication is used
+        final String security = smtpSecurity.map(s -> s.trim().toLowerCase()).orElse(useAuth ? "ssl" : "none");
+        switch (security)
         {
-            properties.put("mail.smtp.auth", false);
+            case "none":
+                break;
+            case "ssl":
+                properties.setProperty("mail.smtp.ssl.enable", "true");
+                properties.setProperty("mail.smtp.ssl.checkserveridentity", "true");
+                break;
+            case "starttls":
+                properties.setProperty("mail.smtp.starttls.enable", "true");
+                properties.setProperty("mail.smtp.starttls.required", "true");
+                properties.setProperty("mail.smtp.ssl.checkserveridentity", "true");
+                break;
+            default:
+                throw new MessagingException("Invalid fitlayout.smtp.security value: '" + security
+                        + "' (expected none, ssl or starttls)");
         }
-        else
+
+        properties.setProperty("mail.smtp.auth", String.valueOf(useAuth));
+        if (useAuth)
         {
-            properties.put("mail.smtp.auth", true);
-            properties.put("mail.smtp.socketFactory.class", "javax.net.ssl.SSLSocketFactory"); 
-            //properties.put("mail.smtp.starttls.enable", false);
             authenticator = new Authenticator() {
                 private PasswordAuthentication pa = new PasswordAuthentication(smtpUsername.get(), smtpPassword.get());
                 @Override
