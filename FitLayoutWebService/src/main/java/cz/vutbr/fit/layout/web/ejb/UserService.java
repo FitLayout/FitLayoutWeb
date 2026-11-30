@@ -10,7 +10,9 @@ import java.util.Set;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.RequestScoped;
+import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
+import jakarta.servlet.http.HttpServletRequest;
 
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.eclipse.microprofile.jwt.JsonWebToken;
@@ -25,9 +27,11 @@ import cz.vutbr.fit.layout.web.data.UserInfo;
 public class UserService
 {
     @Inject
-    private Principal principal;
-
+    private HttpServletRequest request;
+    
     @Inject
+    private Instance<JsonWebToken> tokenInstance;
+    
     private JsonWebToken token;
     
     @Inject
@@ -42,6 +46,11 @@ public class UserService
     @PostConstruct
     public void init()
     {
+        final Principal principal = request.getUserPrincipal();
+        if (principal instanceof JsonWebToken jwt)
+            token = jwt; // MP-JWT authenticated request
+        else if (!UserInfo.isAnonymousPrincipal(principal))
+            token = tokenInstance.get(); // authenticated but the principal is not the JWT itself
         user = new UserInfo(principal, token);
     }
     
@@ -62,7 +71,7 @@ public class UserService
     
     public Set<String> getGroups()
     {
-        if (token != null)
+        if (!user.isAnonymous() && token != null)
             return token.getGroups();
         else
             return Set.of();

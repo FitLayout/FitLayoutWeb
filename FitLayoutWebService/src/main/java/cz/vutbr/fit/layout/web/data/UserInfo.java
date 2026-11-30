@@ -40,9 +40,24 @@ public class UserInfo
     {
     }
 
+    /**
+     * Checks whether the given principal represents an unauthenticated (anonymous) user.
+     * @param principal the principal to check (may be {@code null})
+     * @return {@code true} when the principal does not represent an authenticated user
+     */
+    public static boolean isAnonymousPrincipal(Principal principal)
+    {
+        return principal == null || principal.getName() == null || "ANONYMOUS".equals(principal.getName());
+    }
+
+    /**
+     * Creates the user info from the principal and the JWT.
+     * @param principal the current principal
+     * @param jwt the JWT of the authenticated user; may be {@code null} for anonymous users
+     */
     public UserInfo(Principal principal, JsonWebToken jwt)
     {
-        if (principal == null || principal.getName() == null || "ANONYMOUS".equals(principal.getName()))
+        if (isAnonymousPrincipal(principal) || jwt == null)
         {
             // unauthorized users
             setUserId(ANONYMOUS_USER);
@@ -53,10 +68,9 @@ public class UserInfo
             // authorized users
             setUserId(principal.getName());
             setEmail(jwt.getClaim("email"));
+            roles = jwt.getGroups();
             setAnonymous(false);
         }
-        if (jwt != null)
-            roles = jwt.getGroups();
     }
     
     public String getUserId()
