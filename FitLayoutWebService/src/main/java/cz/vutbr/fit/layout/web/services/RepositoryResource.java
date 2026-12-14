@@ -1308,7 +1308,7 @@ public class RepositoryResource
             // Do not use default context for NQUADS - try to use the context information contained in the file
             if (replace)
                 repo.clear();
-            if (baseURI != null)
+            if (baseURI == null)
                 repo.getStorage().importStream(istream, Serialization.getFormatForMimeType(mimeType));
             else
                 repo.getStorage().importStream(istream, Serialization.getFormatForMimeType(mimeType), baseURI);
@@ -1320,7 +1320,7 @@ public class RepositoryResource
             
             if (replace)
                 repo.clearContext(contextIri);
-            if (baseURI != null)
+            if (baseURI == null)
                 repo.getStorage().importStream(istream, Serialization.getFormatForMimeType(mimeType), contextIri);
             else
                 repo.getStorage().importStream(istream, Serialization.getFormatForMimeType(mimeType), contextIri, baseURI);
